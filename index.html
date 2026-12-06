@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations Analytics Portfolio — Nathan Alastra</title>
+<meta name="description" content="How Nathan Alastra, at San Joaquin Regional Rail Commission, turned daily ACE and Gold Runner reports into automated dashboards, maps, and root-cause analysis.">
+<meta name="author" content="Nathan Alastra">
+<style>
+
+:root {
+  --navy: #15233b;
+  --navy-2: #1b2a4a;
+  --ink: #1b2433;
+  --muted: #5a6472;
+  --line: #d5dae3;
+  --bg: #f3f4f7;
+  --card: #ffffff;
+  --gold: #c9a227;
+  --gold-soft: #f6efd8;
+  --purple: #5b2d8e;
+  --green: #1e7b3c;
+  --green-soft: #e7f5eb;
+  --planned: #8a5a12;
+  --planned-soft: #f8eedf;
+  --shadow: 0 1px 2px rgba(21,35,59,.06), 0 8px 24px rgba(21,35,59,.06);
+  --radius: 14px;
+  --max: 820px;
+  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: #1f4e79; }
+a:hover { color: var(--purple); }
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--navy);
+  color: #fff;
+  padding: 8px 14px;
+  z-index: 20;
+}
+.skip:focus { left: 12px; top: 12px; }
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  border-bottom: 4px solid var(--gold);
+}
+.topbar-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 28px 22px 26px;
+}
+.kicker {
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #e8d48a;
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.15;
+  margin: 0 0 12px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.lede {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #d7dde6;
+  max-width: 42em;
+}
+.wrap {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 22px 64px;
+}
+nav.toc {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 20px 14px;
+  margin: -22px 0 36px;
+  position: relative;
+}
+nav.toc strong {
+  display: block;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+nav.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+nav.toc a {
+  display: inline-block;
+  text-decoration: none;
+  color: var(--navy-2);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+nav.toc a:hover { background: #eef1f6; }
+section {
+  margin: 0 0 48px;
+}
+section > h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 0 0 14px;
+  color: var(--navy);
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--gold);
+}
+.caption {
+  margin: -6px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+p { margin: 0 0 14px; }
+.props {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin: 0 0 16px;
+  box-shadow: var(--shadow);
+}
+.props div span {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.props div strong { font-weight: 650; color: var(--navy); }
+.callout {
+  background: #f4f1fa;
+  border-left: 4px solid var(--purple);
+  border-radius: 0 12px 12px 0;
+  padding: 14px 16px;
+  margin: 0 0 20px;
+}
+.callout strong { display: block; color: var(--purple); margin-bottom: 4px; }
+.callout p { margin: 0; }
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.metric {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 16px 14px;
+  box-shadow: var(--shadow);
+}
+.metric .val {
+  font-size: 28px;
+  font-weight: 750;
+  color: var(--navy);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.metric .lbl {
+  font-weight: 650;
+  margin-top: 4px;
+  color: var(--navy-2);
+}
+.metric .det { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.steps { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: step; }
+.steps li {
+  counter-increment: step;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px 14px 62px;
+  margin: 0 0 10px;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.steps h3 { margin: 0 0 4px; font-size: 17px; color: var(--navy); }
+.steps p { margin: 0; color: #3a4250; font-size: 15.5px; }
+figure {
+  margin: 0 0 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+figure img { width: 100%; }
+figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--line);
+}
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 16px 10px;
+  margin: 0 0 16px;
+}
+.chart-card h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--navy);
+  font-weight: 650;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  border: 0;
+}
+#trend-min, #trend-share { position: absolute; opacity: 0; pointer-events: none; }
+.seg {
+  display: inline-flex;
+  background: #eef1f6;
+  border-radius: 999px;
+  padding: 3px;
+  margin: 0 0 12px;
+  gap: 2px;
+}
+.seg label {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--navy-2);
+}
+.seg label:hover { background: #e2e6ee; }
+#trend-min:checked ~ .seg label[for="trend-min"],
+#trend-share:checked ~ .seg label[for="trend-share"] {
+  background: var(--navy);
+  color: #fff;
+}
+.chart-minutes, .chart-share { display: none; }
+#trend-min:checked ~ .chart-minutes,
+#trend-share:checked ~ .chart-share { display: block; }
+.chart { width: 100%; height: auto; }
+.how { margin: 0; padding: 0; list-style: none; }
+.how li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px 12px 16px;
+  margin: 0 0 8px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--gold);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  font-size: 15px;
+}
+th {
+  text-align: left;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 650;
+  padding: 10px 12px;
+}
+td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+tbody tr:nth-child(even) td { background: #f7f8fb; }
+.checklist { list-style: none; margin: 0; padding: 0; }
+.checklist li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 8px;
+  box-shadow: var(--shadow);
+}
+.mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.done .mark { background: var(--green-soft); color: var(--green); }
+.planned-item .mark { background: var(--planned-soft); color: var(--planned); }
+.checklist .text { font-weight: 650; color: var(--navy); }
+.checklist .meta { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.done .badge { background: var(--green-soft); color: var(--green); }
+.planned-item .badge { background: var(--planned-soft); color: var(--planned); }
+.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.links a {
+  display: block;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.links a:hover { border-color: var(--gold); }
+.links .site { font-size: 12px; color: var(--muted); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.links .title { font-weight: 700; color: var(--navy); margin-top: 2px; }
+.links .mark { width: auto; height: auto; background: none; color: #1f4e79; display: inline; font-weight: 650; margin: 0; }
+footer {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px 22px 48px;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer p { margin: 0 0 6px; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 4px 0 8px;
+  padding: 0 4px 4px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #3a4250;
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+@media (max-width: 680px) {
+  .props, .metrics, .links { grid-template-columns: 1fr; }
+  body { font-size: 16px; }
+  .metric .val { font-size: 24px; }
+  table { font-size: 13.5px; display: block; overflow-x: auto; }
+}
+@media print {
+  body { background: #fff; }
+  .topbar { border-bottom-color: #000; }
+  nav.toc, .seg { break-after: avoid; }
+  figure, .chart-card, .metric, .steps li { break-inside: avoid; box-shadow: none; }
+  a { color: inherit; text-decoration: none; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#about">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <p class="kicker">San Joaquin Regional Rail Commission</p>
+    <h1>Operations Analytics Portfolio</h1>
+    <p class="lede">How Nathan Alastra, at San Joaquin Regional Rail Commission, turned daily ACE and Gold Runner reports into automated dashboards, maps, and root-cause analysis that operations staff can use and share with host railroads.</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <strong>On this page</strong>
+    <ul>
+      <li><a href="#about">About this work</a></li>
+      <li><a href="#production">Daily production</a></li>
+      <li><a href="#dashboard">Performance Dashboard</a></li>
+      <li><a href="#hotspots">Delay Hotspot Map</a></li>
+      <li><a href="#rca">Gold Runner root-cause analysis</a></li>
+      <li><a href="#method">How the work is built</a></li>
+      <li><a href="#supporting">Supporting analyses</a></li>
+      <li><a href="#planned">Planned and in progress</a></li>
+    </ul>
+  </nav>
+
+  <section id="about">
+    <h2>About this work</h2>
+    <div class="props">
+      <div><span>Prepared by</span><strong>Nathan Alastra</strong></div>
+      <div><span>Organization</span><strong>San Joaquin Regional Rail Commission (SJRRC)</strong></div>
+      <div><span>Services</span><strong>Altamont Corridor Express (ACE) and Gold Runner</strong></div>
+      <div><span>As of</span><strong>December 5, 2026</strong></div>
+    </div>
+    <p>Nathan Alastra works at SJRRC and builds operations analytics with Grok Bots. The tools take the daily reports the agency already receives and turn them into executive-ready views of on-time performance (OTP), delay causes, and delay locations. The OTP goals are 90% for ACE and 83% for Gold Runner.</p>
+    <div class="callout">
+      <strong>Accuracy before publishing</strong>
+      <p>A daily pipeline updates the archive, dashboard, and hotspot map only after every figure ties out to the source reports. A second set of products traces each Gold Runner delay minute to its first cause, including which train caused each passenger-train-interference delay, so the findings can be shared with host railroads.</p>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="val">29,900</div>
+        <div class="lbl">Delay lines archived</div>
+        <div class="det">July 1 to December 4, 2026</div>
+      </div>
+      <div class="metric">
+        <div class="val">6:30 AM PT</div>
+        <div class="lbl">Daily automated publish</div>
+        <div class="det">Last published service day: December 4, 2026</div>
+      </div>
+      <div class="metric">
+        <div class="val">Jul–Nov</div>
+        <div class="lbl">Monthly root-cause pages</div>
+        <div class="det">Gold Runner, five months complete</div>
+      </div>
+      <div class="metric">
+        <div class="val">Dec 1–3</div>
+        <div class="lbl">Daily RCA verified</div>
+        <div class="det">GR RCA, all checks passed</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="production">
+    <h2>Daily production</h2>
+    <p>Each morning at about 6:30 AM PT, an automated pre-publish audit gathers the prior day's ACE Daily Summary (TPS), Gold Runner Train Folder Report (TFR) and A-Report, and End Point On Time report (CNOC). It appends the day to a permanent Excel operations archive, updates the Performance Dashboard and Delay Hotspot Map, and publishes only when every check passes.</p>
+    <ol class="steps">
+      <li>
+        <h3>Collect the source reports</h3>
+        <p>Match each report to the service day from its contents. On weekdays all three report families are required; on weekends, only the Gold Runner reports, because ACE has no weekend service.</p>
+      </li>
+      <li>
+        <h3>Append the Operations Archive</h3>
+        <p>Add the day to Daily_Metrics, Late_Trains, and Delay_Lines. Prior days are never overwritten. The archive holds 265 daily metric rows, about 1,090 late-train rows, and about 29,900 delay lines through December 4, 2026.</p>
+      </li>
+      <li>
+        <h3>Update the locked products</h3>
+        <p>Clone the latest locked master for the dashboard and map, then replace only the data. Layout, styles, and scripts stay the same.</p>
+      </li>
+      <li>
+        <h3>Verify, then publish</h3>
+        <p>Minutes must tie out to the source reports, every delay line must fall in exactly one category and location, and OTP must match the official reports. If a required check fails, nothing is published.</p>
+      </li>
+    </ol>
+    <p>The pipeline has been in steady daily operation since November 15, 2026.</p>
+  </section>
+
+  <section id="dashboard">
+    <h2>Performance Dashboard</h2>
+    <p class="caption">Overview tab, data as of December 4, 2026</p>
+    <figure>
+      <img src="images/dashboard.png" width="1440" height="1150" alt="ACE and Gold Runner Performance Dashboard overview, with yesterday, week-to-date, and month-to-date OTP cards and delay-mix charts as of December 4, 2026">
+      <figcaption>Performance Dashboard overview as of December 4, 2026</figcaption>
+    </figure>
+    <p>A single interactive page reports daily, weekly, and monthly on-time performance for ACE and Gold Runner side by side. The Overview tab leads with yesterday's OTP, trains operated and late, a plain-language summary, the delay mix, and week-to-date and month-to-date cards. Further tabs cover OTP calendars and late-train detail, ACE ridership, and special-event trains, which are excluded from OTP.</p>
+  </section>
+
+  <section id="hotspots">
+    <h2>Delay Hotspot Map</h2>
+    <p class="caption">Schematic view, Gold Runner, December 4, 2026</p>
+    <figure>
+      <img src="images/hotspot.png" width="1440" height="1000" alt="Delay Hotspot Map schematic of Gold Runner from Oakland to Bakersfield and Stockton Cabral to Sacramento, with delay minutes by location">
+      <figcaption>Delay Hotspot Map, Gold Runner schematic, December 4, 2026</figcaption>
+    </figure>
+    <p>The map shows where delay minutes occur on both corridors. A schematic view diagrams Gold Runner (Oakland to Bakersfield, and Stockton Cabral to Sacramento) and ACE (Stockton to San Jose); a map view places the same locations geographically. Bar height is delay minutes and color is the dominant cause. Filters cover period, date, service, and delay category. Each delay minute is placed at exactly one location, and the minutes shown always equal the sum of the listed events.</p>
+  </section>
+
+  <section id="rca">
+    <h2>Gold Runner root-cause analysis</h2>
+    <p>Interactive monthly pages for July through November 2026 trace each delay minute back to its first cause, rather than stopping at the cause as logged. They also show which train caused each passenger-train-interference (PTI) delay. Filters for dates, cause, and train recalculate every panel in the browser, and a train-by-day matrix drills down to individual events.</p>
+
+    <div class="chart-card">
+      <h3>True delay by root cause, July–November 2026</h3>
+      <input type="radio" name="trend" id="trend-min" checked>
+      <input type="radio" name="trend" id="trend-share">
+      <div class="seg" role="radiogroup" aria-label="Chart units">
+        <label for="trend-min">Delay minutes</label>
+        <label for="trend-share">Share of month</label>
+      </div>
+      <div class="chart-minutes">
+        <svg class="chart" viewBox="0 0 720 392" role="img" aria-label="Stacked column chart of Gold Runner true delay minutes by root cause for July through November 2026. September was the heaviest month at 31,590 minutes. Freight interference was the largest true root cause in four of the five months." xmlns="http://www.w3.org/2000/svg">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<line x1="68" y1="352.00" x2="704" y2="352.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="352.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">0</text>
+<line x1="68" y1="287.20" x2="704" y2="287.20" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="287.20" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">7k</text>
+<line x1="68" y1="222.40" x2="704" y2="222.40" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="222.40" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">14k</text>
+<line x1="68" y1="157.60" x2="704" y2="157.60" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="157.60" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">21k</text>
+<line x1="68" y1="92.80" x2="704" y2="92.80" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="92.80" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">28k</text>
+<line x1="68" y1="28.00" x2="704" y2="28.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="28.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">35k</text>
+<line x1="68" y1="28" x2="68" y2="352" stroke="#c5cad3" stroke-width="1"/>
+<line x1="68" y1="352" x2="704" y2="352" stroke="#c5cad3" stroke-width="1"/>
+<g>
+<title>Jul 2026 — 26,399 total. Freight interference: 5,583; Speed restriction / track work: 5,105; Mechanical / equipment: 4,138; Other causes: 11,573</title>
+<rect x="100.60" y="300.32" width="62" height="51.68" fill="#1f4e79" />
+<rect x="100.60" y="253.06" width="62" height="47.26" fill="#e07b2d" />
+<rect x="100.60" y="214.75" width="62" height="38.31" fill="#9b2d3a" />
+<rect x="100.60" y="107.62" width="62" height="107.13" fill="#8a97a8" />
+<text x="131.60" y="99.62" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">26,399</text>
+<text x="131.60" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Jul</text>
+</g>
+<g>
+<title>Aug 2026 — 30,453 total. Freight interference: 5,977; Speed restriction / track work: 4,468; Mechanical / equipment: 6,386; Other causes: 13,622</title>
+<rect x="227.80" y="296.67" width="62" height="55.33" fill="#1f4e79" />
+<rect x="227.80" y="255.31" width="62" height="41.36" fill="#e07b2d" />
+<rect x="227.80" y="196.19" width="62" height="59.12" fill="#9b2d3a" />
+<rect x="227.80" y="70.09" width="62" height="126.10" fill="#8a97a8" />
+<text x="258.80" y="62.09" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">30,453</text>
+<text x="258.80" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Aug</text>
+</g>
+<g>
+<title>Sep 2026 — 31,590 total. Freight interference: 8,690; Speed restriction / track work: 7,282; Mechanical / equipment: 4,108; Other causes: 11,510</title>
+<rect x="355.00" y="271.56" width="62" height="80.44" fill="#1f4e79" />
+<rect x="355.00" y="204.14" width="62" height="67.41" fill="#e07b2d" />
+<rect x="355.00" y="166.12" width="62" height="38.03" fill="#9b2d3a" />
+<rect x="355.00" y="59.57" width="62" height="106.55" fill="#8a97a8" />
+<text x="386.00" y="51.57" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">31,590</text>
+<text x="386.00" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Sep</text>
+</g>
+<g>
+<title>Oct 2026 — 23,534 total. Freight interference: 5,460; Speed restriction / track work: 4,104; Mechanical / equipment: 3,414; Other causes: 10,556</title>
+<rect x="482.20" y="301.46" width="62" height="50.54" fill="#1f4e79" />
+<rect x="482.20" y="263.46" width="62" height="37.99" fill="#e07b2d" />
+<rect x="482.20" y="231.86" width="62" height="31.60" fill="#9b2d3a" />
+<rect x="482.20" y="134.14" width="62" height="97.72" fill="#8a97a8" />
+<text x="513.20" y="126.14" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">23,534</text>
+<text x="513.20" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Oct</text>
+</g>
+<g>
+<title>Nov 2026 — 23,969 total. Freight interference: 6,285; Speed restriction / track work: 3,936; Mechanical / equipment: 2,461; Other causes: 11,287</title>
+<rect x="609.40" y="293.82" width="62" height="58.18" fill="#1f4e79" />
+<rect x="609.40" y="257.38" width="62" height="36.44" fill="#e07b2d" />
+<rect x="609.40" y="234.60" width="62" height="22.78" fill="#9b2d3a" />
+<rect x="609.40" y="130.12" width="62" height="104.49" fill="#8a97a8" />
+<text x="640.40" y="122.12" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">23,969</text>
+<text x="640.40" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Nov</text>
+</g>
+</svg>
+      </div>
+      <div class="chart-share">
+        <svg class="chart" viewBox="0 0 720 392" role="img" aria-label="Stacked column chart of each root-cause share of Gold Runner true delay minutes for July through November 2026." xmlns="http://www.w3.org/2000/svg">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<line x1="68" y1="352.00" x2="704" y2="352.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="352.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">0%</text>
+<line x1="68" y1="271.00" x2="704" y2="271.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="271.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">25%</text>
+<line x1="68" y1="190.00" x2="704" y2="190.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="190.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">50%</text>
+<line x1="68" y1="109.00" x2="704" y2="109.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="109.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">75%</text>
+<line x1="68" y1="28.00" x2="704" y2="28.00" stroke="#e8ebf0" stroke-width="1"/>
+<text x="58" y="28.00" text-anchor="end" dominant-baseline="middle" fill="#5a6472" font-size="12" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<line x1="68" y1="28" x2="68" y2="352" stroke="#c5cad3" stroke-width="1"/>
+<line x1="68" y1="352" x2="704" y2="352" stroke="#c5cad3" stroke-width="1"/>
+<g>
+<title>Jul 2026 — 100% total. Freight interference: 21.1%; Speed restriction / track work: 19.3%; Mechanical / equipment: 15.7%; Other causes: 43.9%</title>
+<rect x="100.60" y="283.64" width="62" height="68.36" fill="#1f4e79" />
+<rect x="100.60" y="221.10" width="62" height="62.53" fill="#e07b2d" />
+<rect x="100.60" y="170.24" width="62" height="50.87" fill="#9b2d3a" />
+<rect x="100.60" y="28.00" width="62" height="142.24" fill="#8a97a8" />
+<text x="131.60" y="20.00" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<text x="131.60" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Jul</text>
+</g>
+<g>
+<title>Aug 2026 — 100% total. Freight interference: 19.6%; Speed restriction / track work: 14.7%; Mechanical / equipment: 21.0%; Other causes: 44.7%</title>
+<rect x="227.80" y="288.50" width="62" height="63.50" fill="#1f4e79" />
+<rect x="227.80" y="240.87" width="62" height="47.63" fill="#e07b2d" />
+<rect x="227.80" y="172.83" width="62" height="68.04" fill="#9b2d3a" />
+<rect x="227.80" y="28.00" width="62" height="144.83" fill="#8a97a8" />
+<text x="258.80" y="20.00" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<text x="258.80" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Aug</text>
+</g>
+<g>
+<title>Sep 2026 — 100% total. Freight interference: 27.5%; Speed restriction / track work: 23.1%; Mechanical / equipment: 13.0%; Other causes: 36.4%</title>
+<rect x="355.00" y="262.90" width="62" height="89.10" fill="#1f4e79" />
+<rect x="355.00" y="188.06" width="62" height="74.84" fill="#e07b2d" />
+<rect x="355.00" y="145.94" width="62" height="42.12" fill="#9b2d3a" />
+<rect x="355.00" y="28.00" width="62" height="117.94" fill="#8a97a8" />
+<text x="386.00" y="20.00" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<text x="386.00" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Sep</text>
+</g>
+<g>
+<title>Oct 2026 — 100% total. Freight interference: 23.2%; Speed restriction / track work: 17.4%; Mechanical / equipment: 14.5%; Other causes: 44.9%</title>
+<rect x="482.20" y="276.83" width="62" height="75.17" fill="#1f4e79" />
+<rect x="482.20" y="220.46" width="62" height="56.38" fill="#e07b2d" />
+<rect x="482.20" y="173.48" width="62" height="46.98" fill="#9b2d3a" />
+<rect x="482.20" y="28.00" width="62" height="145.48" fill="#8a97a8" />
+<text x="513.20" y="20.00" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<text x="513.20" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Oct</text>
+</g>
+<g>
+<title>Nov 2026 — 100% total. Freight interference: 26.2%; Speed restriction / track work: 16.4%; Mechanical / equipment: 10.3%; Other causes: 47.1%</title>
+<rect x="609.40" y="267.11" width="62" height="84.89" fill="#1f4e79" />
+<rect x="609.40" y="213.98" width="62" height="53.14" fill="#e07b2d" />
+<rect x="609.40" y="180.60" width="62" height="33.37" fill="#9b2d3a" />
+<rect x="609.40" y="28.00" width="62" height="152.60" fill="#8a97a8" />
+<text x="640.40" y="20.00" text-anchor="middle" fill="#15233b" font-size="12" font-weight="650" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">100%</text>
+<text x="640.40" y="374" text-anchor="middle" fill="#15233b" font-size="13" font-weight="600" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">Nov</text>
+</g>
+</svg>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#1f4e79"></i>Freight interference</span>
+        <span><i style="background:#e07b2d"></i>Speed restriction / track work</span>
+        <span><i style="background:#9b2d3a"></i>Mechanical / equipment</span>
+        <span><i style="background:#8a97a8"></i>Other causes</span>
+      </div>
+    </div>
+    <p>Freight interference was the largest true root cause in four of the five months. September was the heaviest month, at 31,590 true delay minutes.</p>
+
+    <figure>
+      <img src="images/nov-pti.png" width="1500" height="850" alt="November 2026 Gold Runner PTI by causing train, with 5,809 PTI minutes attributed across causing trains and a root-cause breakdown">
+      <figcaption>November 2026 PTI by causing train</figcaption>
+    </figure>
+    <p>The November page, the first and most detailed of the series, attributes 5,809 PTI minutes across 1,001 events to the train that caused them: 2,508 minutes caused by another Gold Runner train, 1,831 self-caused, 885 from timetable meets, and 585 from other passenger trains.</p>
+
+    <figure>
+      <img src="images/rca-daily.png" width="1500" height="945" alt="GR RCA daily summary for December 3, 2026, showing 100% OTP, freight as the top root cause, and a host-railroad view">
+      <figcaption>GR RCA daily summary, December 3, 2026</figcaption>
+    </figure>
+    <p>GR RCA, set up December 4, 2026, produces the same analysis each day as the TFR arrives, plus a month-to-date rollup and a host-railroad share view. Built-in verification requires minutes to tie out to the TFR, every delay line to fall in exactly one category, and OTP to match the official report when it is present. December 1, 2, and 3 are built and each passed every check. December 4 had not been built when this portfolio was prepared.</p>
+  </section>
+
+  <section id="method">
+    <h2>How the work is built</h2>
+    <ul class="how">
+      <li><strong>Locked masters.</strong> Each new edition starts from a copy of the accepted format, and only the data changes. Products are never rebuilt from scratch.</li>
+      <li><strong>Self-contained HTML.</strong> The dashboard, map, and root-cause pages can be opened or shared without a server. Data is embedded in the file.</li>
+      <li><strong>Python pipelines with automated checks.</strong> Filter stress tests, history gates, and a no-change guard that confirms only data blocks changed.</li>
+      <li><strong>Backups and a log.</strong> Backups before every change, and a detailed log of each publish run.</li>
+      <li><strong>Consistent presentation.</strong> Plain-language narratives, official service colors, and fixed delay-category colors so every edition looks consistent.</li>
+    </ul>
+  </section>
+
+  <section id="supporting">
+    <h2>Supporting analyses</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Analysis</th>
+          <th scope="col">What it showed</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Planned-meet analysis</td>
+          <td>Time-distance charts of all 14 Gold Runner trains and 29 planned meets from the October 6, 2025 timetable, compared with November meets as logged.</td>
+          <td>Complete (exploration)</td>
+        </tr>
+        <tr>
+          <td>BNSF dispatching guide comparison</td>
+          <td>Meet-by-meet assessment of the BNSF Fall 2025 dispatching guide against projected meets and the public timetable.</td>
+          <td>Complete, December 2, 2026</td>
+        </tr>
+        <tr>
+          <td>November delay-minutes audit</td>
+          <td>Read-only re-check of dashboard delay categories against re-parsed source reports. Findings were applied to the locked delay-code mapping on December 1, 2026.</td>
+          <td>Complete; findings applied</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="planned">
+    <h2>Planned and in progress</h2>
+    <p class="caption">Status as of December 5, 2026</p>
+    <p>Some products have accepted, locked formats, but the published files were not located when this inventory was prepared. They should be collected into an agency repository. Other items are goals that have not been built yet.</p>
+    <ul class="checklist">
+      <li class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <div class="text">Performance Dashboard, Delay Hotspot Map, Operations Archive, and daily pre-publish audit <span class="badge">Complete</span></div>
+          <div class="meta">In daily production</div>
+        </div>
+      </li>
+      <li class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <div class="text">Gold Runner monthly root-cause pages, five-month trend, and November PTI analysis <span class="badge">Complete</span></div>
+          <div class="meta">Complete, July to November 2026</div>
+        </div>
+      </li>
+      <li class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <div class="text">GR RCA daily pages with month-to-date and host-railroad view <span class="badge">Complete</span></div>
+          <div class="meta">New; December 1 to 3 verified</div>
+        </div>
+      </li>
+      <li class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <div class="text">Planned-meet analysis, BNSF guide comparison, and November delay-minutes audit <span class="badge">Complete</span></div>
+          <div class="meta">Complete</div>
+        </div>
+      </li>
+      <li class="planned-item">
+        <span class="mark" aria-hidden="true">○</span>
+        <div>
+          <div class="text">ACE Live Tracker (public and Admin), ACE Crew Tracker, and right-of-way incident map <span class="badge">Planned</span></div>
+          <div class="meta">Formats locked September to October 2026; published files not located</div>
+        </div>
+      </li>
+      <li class="planned-item">
+        <span class="mark" aria-hidden="true">○</span>
+        <div>
+          <div class="text">Executive daily and weekly summaries, and Monday weekly slides <span class="badge">Planned</span></div>
+          <div class="meta">Rules on file; files not located. Daily PDF and PNG output is paused in the automated job</div>
+        </div>
+      </li>
+      <li class="planned-item">
+        <span class="mark" aria-hidden="true">○</span>
+        <div>
+          <div class="text">Real-time GPS train positions in the live trackers, including a Gold Runner tracker <span class="badge">Planned</span></div>
+          <div class="meta">Goal. The public ACE tracker rules describe a 511 regional feed today, with schedule-based positions where GPS is missing</div>
+        </div>
+      </li>
+      <li class="planned-item">
+        <span class="mark" aria-hidden="true">○</span>
+        <div>
+          <div class="text">Move the tools to agency-owned accounts, a shared code repository, and documented runbooks <span class="badge">Planned</span></div>
+          <div class="meta">Recommended next step so SJRRC keeps long-term control</div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section id="links">
+    <h2>Links</h2>
+    <div class="links">
+      <a href="https://x.com/nalastra">
+        <div class="site">x.com</div>
+        <div class="title">Nathan Alastra on X</div>
+        <span class="mark">@nalastra</span>
+      </a>
+      <a href="https://github.com/nalastra">
+        <div class="site">github.com</div>
+        <div class="title">GitHub profile</div>
+        <span class="mark">nalastra</span>
+      </a>
+    </div>
+  </section>
+</div>
+<footer>
+  <p>Prepared by Nathan Alastra, San Joaquin Regional Rail Commission. Inventory of working products as of December 5, 2026.</p>
+  <p>Source reports: ACE Daily Summary (TPS), Gold Runner Train Folder Report (TFR) and A-Report, and End Point On Time (CNOC), July 1 to December 4, 2026. Gold Runner true root-cause totals from the July to November 2026 monthly pages.</p>
+</footer>
+</body>
+</html>
